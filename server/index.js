@@ -32,6 +32,7 @@ const api = (name, fn) => app.post('/api/' + name, async (req, res) => {
   }
 });
 app.get('/health', (_, r) => r.send('ok'));
+require('./telegram-auth')({ app, admin });
 
 const MIN_WITHDRAW = 100;      // minimum payment request, in KES
 const PTS_PER_KES = 10;        // 10 points = KES 1 (keep in sync with app.js)
@@ -243,6 +244,7 @@ const apiWithReferrals = (name, fn) => api(name, async c => {
   let lock = null, uid = null;
   if (name === 'startOpportunity') {
     uid = uidOf(c); const oid = String(c.data.opportunityId || '');
+    if (uid.startsWith('tg_')) throw new HttpsError('not-found', 'Tasks are not available in the Telegram app.');
     await visits.assertMobile(c);                  // phones only (admins exempt), unless MOBILE_ONLY=off
     await visits.assertUnlocked(uid, oid);         // only enforced when VISIT_GATE=on
     lock = await visits.acquire(uid, oid);         // one task at a time per account
@@ -258,6 +260,7 @@ const apiWithReferrals = (name, fn) => api(name, async c => {
 require('./points')({ app, api: apiWithReferrals, db, admin, HttpsError, uidOf, adminOnly });
 require('./admin-extras')({ api, db, admin, FV, adminOnly, HttpsError });   // add more BTNs + top users report
 require('./daily-batch')({ api, db, admin, FV, adminOnly, HttpsError, referrals, streaks });   // daily batch approval
+require('./ads')({ api, db, admin, HttpsError, uidOf });
 api('getReferralCode', async ({ auth }) => ({ code: await referrals.ensureReferralCode(uidOf({ auth })) }));
 
 api('adminSetUserStatus', async ({ auth, data }) => {
