@@ -4,6 +4,7 @@ import { collection, doc, getDoc, getDocs, onSnapshot, query, where, addDoc, set
 import { createUserUI } from './user-ui.js';
 import { createAdminReview } from './admin-review.js';
 import { createAdminBatch } from './admin-batch.js';
+import { createAdminTgAds } from './admin-tgads.js';
 
 const $ = s => document.querySelector(s), app = $('#app');
 // Referral link: https://site/?ref=CODE  -> remember the code until the friend creates an account
@@ -53,6 +54,7 @@ const UI = createUserUI({ $, app, esc, pts, ptsVal, ptsKes, kes, note, err, call
   db, collection, query, where, getDoc, doc, getUser: () => user, getProfile: () => profile, route });
 const RV = createAdminReview({ $, app, esc, pts, when, stat, call, err });
 const BT = createAdminBatch({ $, app, esc, pts, kes, note, err, call });
+const TA = createAdminTgAds({ $, app, esc, pts, note, err, call });
 
 onAuthStateChanged(auth, async u => {
   user = u; unsub?.(); profile = null; isAdmin = false;
@@ -256,7 +258,8 @@ home: () => `<section class="hero"><h1>A side hustle for Kenyans. Don't stay idl
       <div class="chips" id="topchips"><button type="button" data-p="week" class="on">This week</button><button type="button" data-p="month" class="alt">This month</button><button type="button" data-p="all" class="alt">All time</button></div>
       <div id="topbox"><p class="mute">Loading…</p></div>`;
     S.batch = BT.html();
-    const tabs = [['overview', 'Overview', 0], ['review', 'Review', queue.length], ['batch', 'Daily batch', 0], ['payments', 'Payments', toPay.length], ['top', 'Top users', 0], ['opportunities', 'Opportunities', 0], ['users', 'Users', sus.length], ['partners', 'Partners', 0], ['campaigns', 'Campaigns', 0], ['support', 'Support', attention[2][1]]];
+    S.tgads = TA.html();
+    const tabs = [['overview', 'Overview', 0], ['review', 'Review', queue.length], ['batch', 'Daily batch', 0],['tgads', 'Telegram ads', 0], ['payments', 'Payments', toPay.length], ['top', 'Top users', 0], ['opportunities', 'Opportunities', 0], ['users', 'Users', sus.length], ['partners', 'Partners', 0], ['campaigns', 'Campaigns', 0], ['support', 'Support', attention[2][1]]];
     const cur = S[tab] ? tab : 'overview';
     return `<div class="admin"><aside class="side"><div class="side-h">Admin</div><nav>${tabs.map(([k, l, n]) => `<a href="#/admin/${k}" class="${k === cur ? 'on' : ''}">${l}${n ? `<span class="badge">${n}</span>` : ''}</a>`).join('')}</nav><div style="padding:.5rem .4rem .2rem"><button type="button" class="alt" id="arefresh" style="width:100%">Refresh data</button><label style="display:flex;gap:.4rem;align-items:center;margin-top:.5rem;font-weight:500;font-size:.8rem"><input type="checkbox" id="aauto"> Auto-refresh (2 min)</label><div class="mute" id="astamp" style="font-size:.78rem;margin-top:.2rem"></div></div></aside><section class="panel">${S[cur]}</section></div>`;
   }
@@ -381,6 +384,7 @@ const bind = {
       load('week');
     }
     BT.bind();   // Daily batch tab
+    TA.bind();
     RV.bind();   // Review tab: search, filters, approve / reject, approve all per user
     app.querySelectorAll('.of').forEach(f => f.onsubmit = act(e => { e.preventDefault(); const v = n => f.elements[n].value;
       return call('adminUpdateOpportunity')({ id: f.dataset.id, title: v('title'), provider: v('provider'), partnerId: v('partnerId'), providerZoneId: v('providerZoneId'), destinationUrl: v('destinationUrl'),
