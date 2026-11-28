@@ -260,7 +260,7 @@ const apiWithReferrals = (name, fn) => api(name, async c => {
 require('./points')({ app, api: apiWithReferrals, db, admin, HttpsError, uidOf, adminOnly });
 require('./admin-extras')({ api, db, admin, FV, adminOnly, HttpsError });   // add more BTNs + top users report
 require('./daily-batch')({ api, db, admin, FV, adminOnly, HttpsError, referrals, streaks });   // daily batch approval
-require('./ads')({ api, db, admin, HttpsError, uidOf });
+require('./ads')({ api, db, admin, HttpsError, uidOf, adminOnly });
 api('getReferralCode', async ({ auth }) => ({ code: await referrals.ensureReferralCode(uidOf({ auth })) }));
 
 api('adminSetUserStatus', async ({ auth, data }) => {
